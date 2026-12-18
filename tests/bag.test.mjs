@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {BAG_KEY,normalizeClub,parseBag,readBag,persistBag,putClub,removeClub,exportBag} from "../bag.mjs";
+const mem=(entries=[])=>{const map=new Map(entries);return {getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),map}};
+const sample={type:"Iron",name:"7 iron",brand:"My test model",loft:"32°",length:"37 in"};
+test("new bag is empty without writing any data",()=>{const s=mem();assert.deepEqual(readBag(s),{clubs:[],error:null});assert.equal(s.map.size,0)});
+test("club records normalize optional fields and preserve entered specifications",()=>{const c=normalizeClub(sample,"c1");assert.equal(c.name,"7 iron");assert.equal(c.loft,"32°");assert.equal(c.length,"37 in");assert.equal(c.notes,"")});
+test("invalid types, missing names and unsafe IDs rejected",()=>{assert.throws(()=>normalizeClub({...sample,type:"Unknown"},"c"));assert.throws(()=>normalizeClub({...sample,name:"  "},"c"));assert.throws(()=>normalizeClub(sample,"../other"))});
+test("CRUD, persistence, export and foreign storage unchanged",()=>{const s=mem([["tipdaily.player","untouched"],["tipcoach.v1","untouched"]]);let bag=putClub([],sample,"c1");bag=putClub(bag,{type:"Putter",name:"Putter"},"c2");persistBag(s,bag);assert.deepEqual(readBag(s).clubs,bag);bag=putClub(bag,{...sample,name:"Edited iron"},"c1");assert.equal(bag.length,2);assert.equal(bag[0].name,"Edited iron");bag=removeClub(bag,"c2");persistBag(s,bag);assert.deepEqual(parseBag(exportBag(bag)),bag);assert.equal(s.getItem("tipdaily.player"),"untouched");assert.equal(s.getItem("tipcoach.v1"),"untouched")});
+test("broken or duplicate records are not overwritten or silently repaired",()=>{const s=mem([[BAG_KEY,"{broken"]]);assert.ok(readBag(s).error);assert.equal(s.getItem(BAG_KEY),"{broken");const c=normalizeClub(sample,"c1");assert.throws(()=>parseBag(JSON.stringify({version:1,clubs:[c,c]})));assert.throws(()=>parseBag(JSON.stringify({version:1,clubs:[{...c,name:"  bad"}]})))});
+test("storage failures do not pretend success",()=>{const s={getItem:()=>null,setItem:()=>{throw Error("quota")}};assert.throws(()=>persistBag(s,putClub([],sample,"c1")));assert.equal(readBag(s).clubs.length,0)});

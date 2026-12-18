@@ -1,0 +1,26 @@
+name: TIPStudio Phase 5A validation
+on:
+  push:
+    branches: [main, phase5a-studio-preview]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+      - run: npm install --no-save --no-package-lock playwright@1.55.0
+      - run: npx playwright install chromium --with-deps
+      - run: npm run test:browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tipstudio-phase5a-browser-evidence
+          path: qa-artifacts/
+          if-no-files-found: warn
