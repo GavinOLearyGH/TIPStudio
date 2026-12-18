@@ -96,8 +96,8 @@ function render(){
  if(!initialRender){window.scrollTo(0,0);main.focus({preventScroll:true})}initialRender=false;
 }
 function write(clubs){
- try{persistBag(getStorage(),clubs);bag={clubs,error:null};return true}
- catch{const el=document.getElementById("form-error");if(el){el.textContent="Unable to save on this device. Your previous records are unchanged.";el.hidden=false}else say("Unable to save on this device.");return false}
+ try{const storage=getStorage(),latest=readBag(storage);if(latest.error||JSON.stringify(latest.clubs)!==JSON.stringify(bag.clubs))throw Error("Saved records changed in another session.");persistBag(storage,clubs);bag={clubs,error:null};return true}
+ catch{const el=document.getElementById("form-error");if(el){el.textContent="Unable to save. Existing records are unchanged. Back up any draft details, then reload to check your saved bag.";el.hidden=false}else say("Unable to save on this device.");return false}
 }
 function saveFile(name,contents){
  const blob=new Blob([contents],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),500);
