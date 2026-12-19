@@ -4,7 +4,6 @@ html{min-height:100%;background:var(--tip-bg);font-family:var(--tip-font-ui);col
 body{margin:0;min-width:0;line-height:1.5}
 button,input,select,textarea{font:inherit}
 button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
-:focus-visible{outline:2px solid var(--tip-focus);outline-offset:3px}
 h1,h2,h3,p{margin:0}
 h1,h2,h3{line-height:1.2;color:var(--tip-heading)}
 h1{font-size:clamp(1.75rem,6vw,2.15rem);letter-spacing:-.045em;font-weight:800}
@@ -19,7 +18,6 @@ img{display:block;max-width:100%;height:auto}
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 main, .studio-footer{max-width:var(--tip-layout-app);margin-inline:auto;padding-inline:var(--tip-gutter)}
 main{min-height:calc(100dvh - 150px);padding-top:var(--tip-header-content-gap);padding-bottom:24px;display:grid;gap:16px;align-content:start}
-main:focus{outline:0}
 .studio-footer{padding-block:12px calc(16px + var(--tip-safe-bottom));display:flex;justify-content:space-between;gap:8px;color:var(--tip-muted);font-size:.8125rem}
 .hero{overflow:hidden;border-radius:var(--tip-radius-lg);background:var(--tip-brand-deep);color:white;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.85fr);min-height:176px}
 .hero-copy{padding:22px 18px;display:grid;align-content:center;gap:10px;min-width:0}
