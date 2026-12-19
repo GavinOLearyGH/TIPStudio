@@ -61,19 +61,19 @@ try{
  const downloadPromise=page.waitForEvent("download");await page.getByRole("button",{name:"Export My Bag"}).click();const download=await downloadPromise;assert.equal(download.suggestedFilename(),"TIPStudio-My-Bag.json");const data=JSON.parse(await readFile(await download.path(),"utf8"));assert.equal(data.clubs.length,1);
  await page.getByRole("link",{name:/Edit </}).click();page.once("dialog",d=>d.accept());await page.getByRole("button",{name:"Remove club"}).click();await page.getByRole("heading",{name:"Start with one club."}).waitFor();
  await page.getByRole("link",{name:"← Home",exact:true}).click();await page.locator('a[href="#/workshop"]').click();
- await page.getByRole("heading",{name:"The Workshop",exact:true}).waitFor();
+ await page.getByRole("heading",{name:"The Workshop",exact:true,level:1}).waitFor();
  assert.deepEqual(await page.locator(".service-card h2").allTextContents(),["Club building","Equipment checks","Repairs & restoration","Personalisation"]);
  assert.equal(await page.locator(".workshop-art figcaption").textContent(),"Workshop illustration");
  await page.waitForFunction(()=>{const img=document.querySelector(".workshop-art img");return img.complete&&img.naturalWidth>0});
  await page.getByRole("button",{name:"Enquire about club building"}).click();await page.getByLabel("Details (optional)").fill("Replace my grip & check lie");
  const mail=await page.locator("#enquiry-link").getAttribute("href");assert.ok(mail.startsWith("mailto:theirishpar@gmail.com?"));assert.ok(decodeURIComponent(mail).includes("Replace my grip & check lie"));
  await page.getByLabel("Details (optional)").fill("");await page.screenshot({path:"qa-artifacts/workshop-mobile.png",fullPage:true});
- await page.getByRole("link",{name:"← Home",exact:true}).click();await page.locator('a[href="#/understand"]').click();await page.getByRole("heading",{name:"Understand",exact:true}).waitFor();
+ await page.getByRole("link",{name:"← Home",exact:true}).click();await page.locator('a[href="#/understand"]').click();await page.getByRole("heading",{name:"Understand",exact:true,level:1}).waitFor();
  assert.deepEqual(await page.locator(".glossary summary").allTextContents(),["Loft","Lie","Length","Swingweight","Shaft & flex","Grip"]);
  await page.getByText("Loft",{exact:true}).click();assert.equal(await page.locator("details[open]").count(),1);
  assert.match(await page.locator("details[open]").innerText(),/effective loft at impact/);
  await page.screenshot({path:"qa-artifacts/understand-mobile.png",fullPage:true});
- await page.goto(base+"#/equipment");await page.getByRole("heading",{name:"Understand",exact:true}).waitFor();assert.equal(await page.locator(".glossary details").count(),6);
+ await page.goto(base+"#/equipment");await page.getByRole("heading",{name:"Understand",exact:true,level:1}).waitFor();await page.locator(".glossary details[open]").waitFor({state:"detached"});assert.equal(await page.locator(".glossary details").count(),6);
  // An existing pre-release bag is loaded without migration or rewritten bytes.
  const legacy=JSON.stringify({version:1,clubs:[{id:"old-club",type:"Wedge",name:"Legacy wedge",brand:"My brand/model",shaft:"Steel",flex:"",loft:"54°",lie:"2 upright",length:"",swingweight:"",grip:"",notes:"Legacy notes"}]});
  await page.evaluate(data=>localStorage.setItem("tipstudio.bag.v1",data),legacy);
