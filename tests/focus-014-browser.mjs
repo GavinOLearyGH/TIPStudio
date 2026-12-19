@@ -44,7 +44,7 @@ for(const [engineName,engine] of [['Chromium',chromium],['WebKit',webkit]]){
    // Actual transitions rather than blurring headings. All state is in a disposable context.
    if(c.id==='TIP9'){await screen.locator('#startPractice').click();await quiet(screen.locator('#choose h1, #choose h2').first(),'TIP9 practice heading');}
    if(c.id==='TIP7'){const w=screen.locator('#welcomeBtn');if(await w.isVisible()){await w.click();await quiet(screen.locator('#homeTitle'),'TIP7 home heading');}}
-   if(c.id==='TIPStudio'){await screen.locator('a[href="#/bag"]').first().click();await quiet(screen.locator('main[tabindex="-1"]'),'Studio bag transition');}
+   if(c.id==='TIPStudio'){await screen.locator('a[href="#/bag"]').first().click();await screen.locator('main[tabindex="-1"]:focus').waitFor({state:'attached'});await quiet(screen.locator('main[tabindex="-1"]'),'Studio bag transition');}
    if(c.id==='TIPCoach'){await screen.locator('a[href="#/explore"]').first().click();await quiet(screen.locator('main[tabindex="-1"]'),'Coach Explore transition');}
    if(c.id==='TIPDaily'){await screen.locator('.tipdaily-section-nav a[href="#tipdaily-play"]').click();await quiet(screen.locator('#tipdaily-play'),'Daily section heading');}
    if(c.id==='TIPDots'){const rules=screen.locator('#welcome-rules');await rules.focus();await page.keyboard.press('Enter');await screen.locator('#rules-dialog').waitFor({state:'visible'});await page.keyboard.press('Escape');await screen.locator('#rules-dialog').waitFor({state:'hidden'});assert.equal((await focus(rules)).active,true,'native dialog return');}
