@@ -24,7 +24,7 @@ try{
   assert.equal(await nav.isVisible(),true);
   assert.deepEqual(await nav.locator(".tip-product-nav__link").evaluateAll(es=>es.map(e=>e.querySelector("span").childNodes[0].textContent)),names);
   assert.equal(await nav.locator('[aria-current="page"]').count(),1);assert.match(await nav.locator('[aria-current="page"]').textContent(),/TIPStudio/);
-  assert.deepEqual(await nav.locator("h3").allTextContents(),["TIP Games · Play the Game","TIP Studio · Build the Bag","TIPOS · Build the Player"]);
+  assert.deepEqual(await nav.locator("h3").allTextContents(),["TIP Games · Play the Game","TIP Studio · Build the Bag","TIP Training · Build the Player"]);
   assert.equal(await nav.getByRole("link",{name:/TIPDaily/}).getAttribute("href"),"https://www.theirishpar.com/DailyChallenge/");
   assert.equal(await nav.locator(".tip-product-nav__link").evaluateAll(es=>es.every(e=>e.getBoundingClientRect().height>=48)),true);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);

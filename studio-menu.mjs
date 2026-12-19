@@ -1,5 +1,5 @@
-import {registry} from "./vendor/tipcore-0.1.3/registry/products.generated.mjs";
-import {registryForHost} from "./vendor/tipcore-0.1.3/registry/preview-routing.mjs";
+import {registry} from "./vendor/tipcore-0.1.5/registry/products.generated.mjs";
+import {registryForHost} from "./vendor/tipcore-0.1.5/registry/preview-routing.mjs";
 import {mountClubhouseHeader as mountProductHeader} from "./vendor/tipcore-clubhouse-0.1.0/menu.mjs";
 export const STUDIO_MENU_IDS=Object.freeze([...registry.menuProductIds]);
 export const studioRegistry=hostname=>registryForHost(registry,hostname);

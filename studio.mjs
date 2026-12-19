@@ -1,4 +1,4 @@
-import {mountStudioHeader} from "./studio-menu.mjs";
+import {mountStudioHeader} from "./studio-menu.mjs?v=brand015";
 import {BAG_KEY,CLUB_TYPES,FIELDS,readBag,persistBag,putClub,removeClub,newClubId,exportBag} from "./bag.mjs";
 const main=document.getElementById("studio-main"),announcement=document.getElementById("announcement");
 const getStorage=()=>window.localStorage;
