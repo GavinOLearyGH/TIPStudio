@@ -1,7 +1,7 @@
-name: TIPStudio V0.2A validation
+name: TIPStudio V0.2B validation
 on:
   push:
-    branches: [main, phase5a-studio-preview, tipstudio-v0.2a]
+    branches: [main, phase5a-studio-preview, tipstudio-v0.2a, tipstudio-v0.2b]
   pull_request:
 permissions:
   contents: read
@@ -25,7 +25,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: tipstudio-v02a-browser-evidence
+          name: tipstudio-v02b-browser-evidence
           path: |
             qa-artifacts/
             phase5-evidence/

@@ -1,5 +1,6 @@
 import {mountStudioHeader} from "./studio-menu.mjs?v=brand015";
 import {BAG_KEY,CLUB_TYPES,FIELDS,readBag,persistBag,putClub,removeClub,newClubId,exportBag} from "./bag.mjs";
+import {categories,sources,findCategory,findLesson,lessonsIn,searchLessons} from "./education.mjs?v=0.2B";
 const main=document.getElementById("studio-main"),announcement=document.getElementById("announcement");
 const getStorage=()=>window.localStorage;
 let bag;
@@ -72,16 +73,52 @@ function workshop(){
  '<div class="field"><label for="enquiry-notes">Details (optional)</label><textarea id="enquiry-notes" maxlength="600" placeholder="Tell us about the club or project."></textarea></div>'+
  '<a id="enquiry-link" class="button" href="mailto:theirishpar@gmail.com">Email the Studio</a><p class="muted">Opens your email app with a draft. Nothing is sent automatically.</p></section>';
 }
-const glossary=[
- ["Loft","The angle of the clubface. Loft is one factor in launch; the effective loft at impact also depends on the way the club is delivered."],
- ["Lie","The angle between the shaft and the ground when the club is in its reference position. Lie can influence how the face is oriented at impact."],
- ["Length","The measured length of the assembled club. Record the measurement and units rather than assuming a standard."],
- ["Swingweight","A measure of how a club's weight is distributed about a reference point, rather than its total weight. Record the value if it has been measured."],
- ["Shaft & flex","Record the shaft model, material and labelled flex. Flex labels can differ between manufacturers."],
- ["Grip","Record the grip model and size. The grip is the part of the club you hold and can affect feel."]
-];
+let educationQuery="";
+const understandLink='<a class="back-link" href="#/understand">← Understand</a>';
+function educationRow(href,title,copy,meta="",heading="h2"){
+ return '<a class="tile education-row" href="'+escape(href)+'"><div><'+heading+'>'+escape(title)+'</'+heading+'>'+ (meta?'<small class="education-meta">'+escape(meta)+'</small>':'')+'<p>'+escape(copy)+'</p></div><span class="arrow" aria-hidden="true">›</span></a>';
+}
+function lessonRow(l,withCategory=false){
+ return educationRow("#/understand/lesson/"+l.id,l.title,l.description,withCategory?findCategory(l.category).title:"");
+}
+function categoryRows(){
+ return '<nav class="tile-list education-categories" aria-label="Equipment education topics">'+categories.map(c=>educationRow("#/understand/"+c.id,c.title,c.description,lessonsIn(c.id).length+" lessons")).join("")+'</nav>';
+}
+function searchResults(){
+ const query=educationQuery.trim();
+ if(!query)return {status:"",markup:categoryRows()};
+ const results=searchLessons(query);
+ return {status:results.length+" lesson"+(results.length===1?"":"s")+" found.",markup:results.length?'<nav class="tile-list" aria-label="Search results">'+results.map(l=>lessonRow(l,true)).join("")+'</nav>':'<div class="card"><h2>No matching lessons</h2><p class="muted">Try a term such as loft, shaft, carry or grip.</p></div>'};
+}
 function understand(){
- return homeLink+pageTitle("Understand","Get to know the equipment you already play.")+'<section class="section-head"><h2>Club specifications</h2><p class="muted">Choose a term to learn what it means.</p></section><section class="glossary" aria-label="Specification guide">'+glossary.map(([n,d])=>'<details><summary>'+escape(n)+'</summary><p>'+escape(d)+'</p></details>').join("")+'</section><section class="card"><h2>Understanding fitting</h2><p class="muted">Start with your current clubs and the shots you play. A fitter can help you decide whether a specification is worth checking or changing.</p><p class="muted">These terms are a reference, not fitting recommendations. Record your measured specifications and discuss changes with a qualified club fitter.</p><a class="button" href="#/bag">Open My Bag</a><a class="button-secondary" href="#/workshop">Discuss your equipment</a></section>';
+ const result=searchResults();
+ return homeLink+pageTitle("Understand","Learn about the clubs you play.")+
+ '<div class="field education-search"><label for="education-search">Search the library</label><div class="search-controls"><input type="search" id="education-search" maxlength="100" placeholder="e.g. loft, fitting, grip" value="'+escape(educationQuery)+'" autocomplete="off" aria-controls="education-results"><button class="button-secondary" type="button" data-action="clear-search"'+(educationQuery?'':' hidden')+'>Clear</button></div></div>'+
+ '<p id="education-status" class="muted search-status" role="status" aria-live="polite" aria-atomic="true">'+escape(result.status)+'</p>'+
+ '<div id="education-results">'+result.markup+'</div>'+
+ '<p class="education-note">Use this library to understand equipment and ask better questions. It is not a personalised fitting recommendation.</p>';
+}
+function updateEducationSearch(){
+ const input=document.getElementById("education-search");if(!input)return;
+ educationQuery=input.value;
+ const result=searchResults();
+ document.getElementById("education-results").innerHTML=result.markup;
+ document.getElementById("education-status").textContent=result.status;
+ document.querySelector('[data-action="clear-search"]').hidden=!educationQuery;
+}
+function educationCategory(c){
+ return understandLink+pageTitle(c.title,c.description)+
+ '<nav class="tile-list" aria-label="'+escape(c.title)+' lessons">'+lessonsIn(c.id).map(l=>lessonRow(l)).join("")+'</nav>';
+}
+const lessonQuestions=["What is it?","Why does it matter?","How does it affect my golf?","What can I do?"];
+function educationLesson(l){
+ const c=findCategory(l.category),related=findLesson(l.related);
+ return '<a class="back-link" href="#/understand/'+c.id+'">← '+escape(c.title)+'</a>'+pageTitle(l.title,l.description)+
+ '<article class="card lesson-article" aria-label="Equipment lesson">'+l.sections.map((section,i)=>'<section class="lesson-section'+(i===3?' lesson-action':'')+'"><h2>'+lessonQuestions[i]+'</h2><p>'+escape(section)+'</p></section>').join("")+
+ (l.action==="bag"?'<a class="button-secondary" href="#/bag">Open My Bag</a>':l.action==="workshop"?'<a class="button-secondary" href="#/workshop">Discuss your equipment</a>':'')+'</article>'+
+ '<details class="lesson-references"><summary>References & further reading</summary><ul>'+l.refs.map(id=>'<li><a href="'+escape(sources[id].url)+'" target="_blank" rel="noopener noreferrer">'+escape(sources[id].title)+' <span class="visually-hidden">(opens in a new tab)</span></a></li>').join("")+'</ul></details>'+
+ (related?'<div class="tile-list"><h2 class="related-heading">Related lesson</h2>'+educationRow("#/understand/lesson/"+related.id,related.title,related.description,"","h3")+'</div>':'')+
+ '<a class="button-secondary" href="#/understand">Browse all topics</a>';
 }
 function updateEnquiry(){
  const sel=document.getElementById("enquiry-service"),notes=document.getElementById("enquiry-notes"),link=document.getElementById("enquiry-link");
@@ -96,7 +133,7 @@ function render(){
  if(!hash.startsWith("#/"))hash="#/home";
  if(currentHash&&hash!==currentHash&&!mayLeave()){history.replaceState(null,"",currentHash);return}
  dirty=false;currentHash=hash;productHeader.close();
- if(hash==="#/home")main.innerHTML=home();
+ if(hash==="#/home"){educationQuery="";main.innerHTML=home();}
  else if(hash==="#/bag")main.innerHTML=bagPage();
  else if(hash==="#/bag/new")main.innerHTML=clubForm(null);
  else if(hash.startsWith("#/bag/edit/")){
@@ -104,6 +141,8 @@ function render(){
   main.innerHTML=club?clubForm(club):bagPage();
  }else if(hash==="#/workshop"){main.innerHTML=workshop();updateEnquiry()}
  else if(hash==="#/understand"||hash==="#/equipment")main.innerHTML=understand();
+ else if(hash.startsWith("#/understand/lesson/")){const l=findLesson(hash.slice("#/understand/lesson/".length));main.innerHTML=l?educationLesson(l):understand();}
+ else if(hash.startsWith("#/understand/")){const c=findCategory(hash.slice("#/understand/".length));main.innerHTML=c?educationCategory(c):understand();}
  else{history.replaceState(null,"","#/home");currentHash="#/home";main.innerHTML=home()}
  if(!initialRender){window.scrollTo(0,0);main.focus({preventScroll:true})}initialRender=false;
 }
@@ -116,6 +155,7 @@ function saveFile(name,contents){
 }
 main.addEventListener("input",event=>{
  if(event.target.closest("#club-form"))dirty=true;
+ if(event.target.id==="education-search")updateEducationSearch();
  if(event.target.id==="enquiry-notes"||event.target.id==="enquiry-service"){updateEnquiry();dirty=!!document.getElementById("enquiry-notes").value.trim()}
 });
 main.addEventListener("change",event=>{if(event.target.closest("#club-form"))dirty=true;if(event.target.id==="enquiry-service")updateEnquiry()});
@@ -128,6 +168,7 @@ main.addEventListener("submit",event=>{
 main.addEventListener("click",event=>{
  const button=event.target.closest("[data-action]");if(!button){if(event.target.closest("#enquiry-link"))dirty=false;return}
  switch(button.dataset.action){
+ case "clear-search":{const input=document.getElementById("education-search");input.value="";input.focus();updateEducationSearch();break;}
  case "delete":{
   if(!window.confirm("Remove this club from your bag?"))return;
   if(write(removeClub(bag.clubs,button.dataset.id))){dirty=false;say("Club removed.");location.hash="#/bag"}break;

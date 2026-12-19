@@ -1,7 +1,8 @@
-import {chromium} from "playwright";
+import {chromium,webkit} from "playwright";
 import assert from "node:assert/strict";
 import {spawn} from "node:child_process";
 import {mkdir,readFile} from "node:fs/promises";
+import {categories,lessons,lessonsIn} from "../education.mjs";
 const server=spawn("python3",["-m","http.server","8765","--bind","127.0.0.1"],{stdio:"ignore"});
 const base="http://127.0.0.1:8765/";
 let browser;
@@ -69,11 +70,54 @@ try{
  const mail=await page.locator("#enquiry-link").getAttribute("href");assert.ok(mail.startsWith("mailto:theirishpar@gmail.com?"));assert.ok(decodeURIComponent(mail).includes("Replace my grip & check lie"));
  await page.getByLabel("Details (optional)").fill("");await page.screenshot({path:"qa-artifacts/workshop-mobile.png",fullPage:true});
  await page.getByRole("link",{name:"← Home",exact:true}).click();await page.locator('a[href="#/understand"]').click();await page.getByRole("heading",{name:"Understand",exact:true,level:1}).waitFor();
- assert.deepEqual(await page.locator(".glossary summary").allTextContents(),["Loft","Lie","Length","Swingweight","Shaft & flex","Grip"]);
- await page.getByText("Loft",{exact:true}).click();assert.equal(await page.locator("details[open]").count(),1);
- assert.match(await page.locator("details[open]").innerText(),/effective loft at impact/);
+ const topics=page.getByRole("navigation",{name:"Equipment education topics"});
+ assert.deepEqual(await topics.locator("h2").allTextContents(),categories.map(c=>c.title));
  await page.screenshot({path:"qa-artifacts/understand-mobile.png",fullPage:true});
- await page.goto(base+"#/equipment");await page.getByRole("heading",{name:"Understand",exact:true,level:1}).waitFor();await page.locator(".glossary details[open]").waitFor({state:"detached"});assert.equal(await page.locator(".glossary details").count(),6);
+ await topics.getByRole("link",{name:/Club Specifications/}).click();await page.getByRole("heading",{name:"Club Specifications",exact:true,level:1}).waitFor();
+ assert.deepEqual(await page.locator(".education-row h2").allTextContents(),lessonsIn("specifications").map(l=>l.title));
+ await page.screenshot({path:"qa-artifacts/education-category.png",fullPage:true});
+ await page.getByRole("link",{name:/^Loft How/}).click();await page.getByRole("heading",{name:"Loft",exact:true,level:1}).waitFor();
+ assert.match(await page.locator(".lesson-article").innerText(),/effective loft at impact/);
+ assert.deepEqual(await page.locator(".lesson-section h2").allTextContents(),["What is it?","Why does it matter?","How does it affect my golf?","What can I do?"]);
+ await page.locator(".lesson-references summary").click();
+ assert.equal(await page.locator(".lesson-references[open] a").count(),2);
+ assert.equal(await page.locator(".lesson-references a").first().getAttribute("target"),"_blank");
+ await page.screenshot({path:"qa-artifacts/education-lesson.png",fullPage:true});
+ await page.getByRole("link",{name:"Browse all topics"}).click();await page.getByRole("heading",{name:"Understand",exact:true,level:1}).waitFor();
+ const search=page.getByRole("searchbox",{name:"Search the library"});
+ await search.fill("carry distance");
+ const results=page.getByRole("navigation",{name:"Search results"});
+ assert.match(await results.locator("h2").first().textContent(),/Carry, Total & On-Course Distance/);
+ assert.match(await page.locator("#education-status").textContent(),/lessons? found/);
+ assert.ok(await search.evaluate(e=>document.activeElement===e));
+ await page.screenshot({path:"qa-artifacts/education-search.png",fullPage:true});
+ await results.getByRole("link",{name:/Carry, Total & On-Course Distance/}).click();await page.getByRole("heading",{name:"Carry, Total & On-Course Distance",exact:true,level:1}).waitFor();
+ assert.match(await page.locator(".lesson-article").innerText(),/on-course shot distance is a separate observation/);
+ await page.getByRole("link",{name:"Browse all topics"}).click();await search.waitFor();assert.equal(await search.inputValue(),"carry distance");
+ await search.fill("<img src=x onerror=alert(1)>");await page.getByRole("heading",{name:"No matching lessons"}).waitFor();assert.equal(await page.locator("#education-results img").count(),0);
+ await page.getByRole("button",{name:"Clear",exact:true}).click();await topics.waitFor();assert.equal(await search.inputValue(),"");assert.ok(await search.evaluate(e=>document.activeElement===e));
+ await page.goto(base+"#/equipment");await page.getByRole("heading",{name:"Understand",exact:true,level:1}).waitFor();assert.equal(await topics.locator("a").count(),4);
+ for(const c of categories){
+  await page.goto(base+"#/understand/"+c.id);await page.getByRole("heading",{name:c.title,exact:true,level:1}).waitFor();
+  assert.equal(await page.locator(".education-row").count(),lessonsIn(c.id).length);
+ }
+ await page.setViewportSize({width:320,height:568});
+ for(const lesson of lessons){
+  await page.goto(base+"#/understand/lesson/"+lesson.id);await page.getByRole("heading",{name:lesson.title,exact:true,level:1}).waitFor();
+  assert.equal(await page.locator(".lesson-section").count(),4);
+  await page.locator(".lesson-references summary").click();
+  assert.equal(await page.locator(".lesson-references a").count(),lesson.refs.length);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,lesson.id+" 320px lesson overflow");
+  assert.equal(await page.locator(".education-row").getAttribute("href"),"#/understand/lesson/"+lesson.related);
+ }
+ await page.goto(base+"#/understand/lesson/not-a-lesson");await topics.waitFor();
+ await page.goto(base+"#/understand/not-a-category");await topics.waitFor();
+ await page.goto(base+"#/understand");const educationZoom=await page.addStyleTag({content:"html{font-size:200%!important}"});
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,"200% text size, 320px library");
+ await page.goto(base+"#/understand/lesson/wedge-bounce-grind");
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,"200% text size, 320px lesson");
+ await educationZoom.evaluate(e=>e.remove());await page.setViewportSize({width:390,height:844});
+ console.log("PASS all 24 lessons, four categories, direct routes, original definitions, references, search, query restore, legacy alias, 320px and zoom");
  // An existing pre-release bag is loaded without migration or rewritten bytes.
  const legacy=JSON.stringify({version:1,clubs:[{id:"old-club",type:"Wedge",name:"Legacy wedge",brand:"My brand/model",shaft:"Steel",flex:"",loft:"54°",lie:"2 upright",length:"",swingweight:"",grip:"",notes:"Legacy notes"}]});
  await page.evaluate(data=>localStorage.setItem("tipstudio.bag.v1",data),legacy);
@@ -85,8 +129,21 @@ try{
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,"200% text size, 320px homepage");
  await page.setViewportSize({width:390,height:844});
  await page.goto(base+"#/bag/new");await page.getByLabel("Club name (required)").fill("Must not overwrite");await page.evaluate(()=>localStorage.setItem("tipstudio.bag.v1","{not valid"));await page.getByRole("button",{name:"Save club"}).click();await page.getByText("Unable to save.",{exact:false}).waitFor();assert.equal(await page.evaluate(()=>localStorage.getItem("tipstudio.bag.v1")),"{not valid");page.once("dialog",d=>d.accept());await page.reload();await page.goto(base+"#/bag");await page.reload();await page.getByRole("button",{name:"Download existing data"}).waitFor();assert.equal(await page.evaluate(()=>localStorage.getItem("tipstudio.bag.v1")),"{not valid");assert.equal(await page.getByRole("link",{name:"Add club",exact:true}).count(),0);
- await ctx.close();console.log("PASS bag create/edit/save/reload/delete/export, draft guard, escaped user data, foreign keys, enquiry draft, six glossary topics, legacy route, old bag unchanged, zoom, corrupt storage protection");
+ await ctx.close();console.log("PASS bag create/edit/save/reload/delete/export, draft guard, escaped user data, foreign keys, enquiry draft, education library, legacy route, old bag unchanged, zoom, corrupt storage protection");
  const remote=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
  await remote.route("**/*",async route=>{const u=new URL(route.request().url());if(u.hostname!=="gavinolearygh.github.io"||!u.pathname.startsWith("/TIPStudio/"))return route.abort();const res=await remote.request.get(base+u.pathname.slice("/TIPStudio/".length)+u.search,{failOnStatusCode:false});await route.fulfill({response:res})});
  const rp=await remote.newPage();await rp.goto("https://gavinolearygh.github.io/TIPStudio/");await rp.getByRole("button",{name:"Explore TIP products"}).click();assert.equal(await rp.getByRole("link",{name:/TIPDaily/}).getAttribute("href"),"https://gavinolearygh.github.io/TIPOS_V3.0/daily-challenge/");assert.match(await rp.getByRole("link",{name:/TIPDaily/}).textContent(),/Playable Preview/);await remote.close();console.log("PASS exact Pages host uses TIPDaily preview only");
+ await browser.close();browser=await webkit.launch({headless:true});
+ const wk=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+ await wk.route("**/*",route=>new URL(route.request().url()).hostname==="127.0.0.1"?route.continue():route.abort());
+ const wp=await wk.newPage(),wkErrors=[];wp.on("pageerror",e=>wkErrors.push(e.message));await wp.goto(base+"#/understand");
+ await wp.getByRole("searchbox",{name:"Search the library"}).fill("wedge bounce");
+ await wp.getByRole("navigation",{name:"Search results"}).getByRole("link",{name:/Wedge Bounce & Grind/}).click();
+ await wp.getByRole("heading",{name:"Wedge Bounce & Grind",exact:true,level:1}).waitFor();
+ await wp.locator(".lesson-references summary").click();assert.equal(await wp.locator(".lesson-references[open] a").count(),2);
+ await wp.screenshot({path:"qa-artifacts/education-webkit.png",fullPage:true});
+ assert.equal(await wp.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ await wp.getByRole("link",{name:"Browse all topics"}).click();await wp.getByRole("button",{name:"Clear",exact:true}).click();
+ assert.equal(await wp.getByRole("navigation",{name:"Equipment education topics"}).locator("a").count(),4);
+ assert.deepEqual(wkErrors,[]);await wk.close();console.log("PASS WebKit education search, lesson, references, return and clear");
 }finally{await browser?.close();server.kill()}
