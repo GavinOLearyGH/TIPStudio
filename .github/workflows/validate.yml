@@ -1,26 +1,32 @@
-name: TIPStudio Phase 5A validation
+name: TIPStudio V0.2A validation
 on:
   push:
-    branches: [main, phase5a-studio-preview]
+    branches: [main, phase5a-studio-preview, tipstudio-v0.2a]
   pull_request:
 permissions:
   contents: read
 jobs:
   validate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: npm test
+      - run: node tests/brand-015-source.mjs
       - run: npm install --no-save --no-package-lock playwright@1.55.0
-      - run: npx playwright install chromium --with-deps
+      - run: npx playwright install chromium webkit --with-deps
       - run: npm run test:browser
+      - run: node tests/phase5-universal-menu.mjs
+      - run: node tests/focus-014-browser.mjs
+      - run: node tests/brand-015-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: tipstudio-phase5a-browser-evidence
-          path: qa-artifacts/
+          name: tipstudio-v02a-browser-evidence
+          path: |
+            qa-artifacts/
+            phase5-evidence/
           if-no-files-found: warn

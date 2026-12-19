@@ -6,7 +6,7 @@ const server=spawn("python3",["-m","http.server","8765","--bind","127.0.0.1"],{s
 const base="http://127.0.0.1:8765/";
 let browser;
 const names=["TIPDaily","TIPWars","TIPDots","TIPStudio","TIPCoach","TIP7","TIP9"];
-const sizes=[[320,568],[360,640],[390,844],[430,932],[768,1024],[1363,936],[390,600],[667,375]];
+const sizes=[[320,568],[360,640],[375,667],[390,844],[430,932],[768,1024],[1363,936],[390,600],[667,375]];
 try{
  let ready=false;for(let i=0;i<60;i++){try{if((await fetch(base)).ok){ready=true;break}}catch{}await new Promise(r=>setTimeout(r,100))}assert.ok(ready,"Local server");
  browser=await chromium.launch({headless:true});
@@ -15,11 +15,18 @@ try{
   const ctx=await browser.newContext({viewport:{width,height},reducedMotion:"reduce",serviceWorkers:"block"});
   await ctx.route("**/*",route=>new URL(route.request().url()).hostname==="127.0.0.1"?route.continue():route.abort());
   const page=await ctx.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
-  await page.goto(base);await page.getByRole("heading",{name:"Make every club count."}).waitFor();
+  await page.goto(base);await page.getByRole("heading",{name:"Know your equipment."}).waitFor();
   const geom=await page.evaluate(()=>{const r=s=>{const b=document.querySelector(s).getBoundingClientRect();return {w:b.width,h:b.height,bottom:b.bottom,y:b.y}};return {row:r(".tip-app-header__row"),mark:r(".tip-app-header__mark"),btn:r(".tip-app-header__menu"),main:r("main"),gap:parseFloat(getComputedStyle(document.querySelector("main")).paddingTop),font:getComputedStyle(document.querySelector(".tip-app-header__name")).fontSize,weight:getComputedStyle(document.querySelector(".tip-app-header__name")).fontWeight,descriptor:getComputedStyle(document.querySelector(".tip-app-header__descriptor")).fontSize,overflow:document.documentElement.scrollWidth>innerWidth}});
   assert.equal(geom.row.h,64);assert.equal(geom.row.w,Math.min(width,560));assert.equal(geom.mark.w,36);assert.equal(geom.mark.h,36);assert.ok(geom.btn.w>=48&&geom.btn.h>=48);assert.equal(geom.gap,24);assert.equal(geom.font,"20px");assert.equal(geom.weight,"800");assert.equal(geom.descriptor,"12px");assert.equal(geom.overflow,false);
+  const destinations=page.getByRole("navigation",{name:"Studio destinations"});
+  assert.deepEqual(await destinations.locator("h2").allTextContents(),["Understand","My Bag","The Workshop"]);
+  assert.deepEqual(await destinations.getByRole("link").evaluateAll(es=>es.map(e=>e.getAttribute("href"))),["#/understand","#/bag","#/workshop"]);
+  assert.equal(await destinations.getByRole("link").evaluateAll(es=>es.every(e=>e.getBoundingClientRect().height>=48)),true);
+  assert.equal(await destinations.locator(".destination-primary").count(),1);
+  assert.equal(await page.locator(".home-intro img").count(),0);
+  if(height>=568&&width<=430)assert.ok((await destinations.boundingBox()).y+(await destinations.boundingBox()).height<=height,"Three destinations visible without scrolling on portrait phone");
   const button=page.getByRole("button",{name:"Explore TIP products"}),nav=page.getByRole("navigation",{name:"TIP products"});
-  if(width===390&&height===844){await page.screenshot({path:"qa-artifacts/home-mobile.png",fullPage:true});const jpg=await page.screenshot({type:"jpeg",quality:60});console.log("TIPSTUDIO_HOME_JPEG "+jpg.toString("base64"))}
+  if(width===390&&height===844){await page.screenshot({path:"qa-artifacts/home-mobile.png",fullPage:true})}
   await button.click();
   assert.equal(await nav.isVisible(),true);
   assert.deepEqual(await nav.locator(".tip-product-nav__link").evaluateAll(es=>es.map(e=>e.querySelector("span").childNodes[0].textContent)),names);
@@ -28,12 +35,12 @@ try{
   assert.equal(await nav.getByRole("link",{name:/TIPDaily/}).getAttribute("href"),"https://www.theirishpar.com/DailyChallenge/");
   assert.equal(await nav.locator(".tip-product-nav__link").evaluateAll(es=>es.every(e=>e.getBoundingClientRect().height>=48)),true);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-  if(width===390&&height===844){await page.screenshot({path:"qa-artifacts/menu-mobile.png",fullPage:true});console.log("TIPSTUDIO_MENU_JPEG "+(await page.screenshot({type:"jpeg",quality:60,fullPage:true})).toString("base64"))}
+  if(width===390&&height===844){await page.screenshot({path:"qa-artifacts/menu-mobile.png",fullPage:true})}
   await page.keyboard.press("Escape");assert.equal(await nav.isVisible(),false);assert.equal(await button.evaluate(e=>document.activeElement===e),true);
   await page.locator('a[href="#/bag"]').click();await page.getByRole("heading",{name:"My Bag",exact:true}).waitFor();
   await page.locator('a[href="#/bag/new"]').first().click();await page.getByRole("heading",{name:"Add club",exact:true}).waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-  if(width===390&&height===844){await page.screenshot({path:"qa-artifacts/add-club-mobile.png",fullPage:true});console.log("TIPSTUDIO_FORM_JPEG "+(await page.screenshot({type:"jpeg",quality:60,fullPage:true})).toString("base64"))}
+  if(width===390&&height===844){await page.screenshot({path:"qa-artifacts/add-club-mobile.png",fullPage:true})}
   assert.deepEqual(errors,[]);await ctx.close();console.log("PASS "+width+"×"+height+" V1.1 header, seven-entry menu, 48px targets, bag form, no horizontal overflow");
  }
  const ctx=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true,serviceWorkers:"block"});
@@ -54,13 +61,31 @@ try{
  const downloadPromise=page.waitForEvent("download");await page.getByRole("button",{name:"Export My Bag"}).click();const download=await downloadPromise;assert.equal(download.suggestedFilename(),"TIPStudio-My-Bag.json");const data=JSON.parse(await readFile(await download.path(),"utf8"));assert.equal(data.clubs.length,1);
  await page.getByRole("link",{name:/Edit </}).click();page.once("dialog",d=>d.accept());await page.getByRole("button",{name:"Remove club"}).click();await page.getByRole("heading",{name:"Start with one club."}).waitFor();
  await page.getByRole("link",{name:"← Home",exact:true}).click();await page.locator('a[href="#/workshop"]').click();
+ await page.getByRole("heading",{name:"The Workshop",exact:true}).waitFor();
+ assert.deepEqual(await page.locator(".service-card h2").allTextContents(),["Club building","Equipment checks","Repairs & restoration","Personalisation"]);
+ assert.equal(await page.locator(".workshop-art figcaption").textContent(),"Workshop illustration");
+ await page.waitForFunction(()=>{const img=document.querySelector(".workshop-art img");return img.complete&&img.naturalWidth>0});
  await page.getByRole("button",{name:"Enquire about club building"}).click();await page.getByLabel("Details (optional)").fill("Replace my grip & check lie");
  const mail=await page.locator("#enquiry-link").getAttribute("href");assert.ok(mail.startsWith("mailto:theirishpar@gmail.com?"));assert.ok(decodeURIComponent(mail).includes("Replace my grip & check lie"));
  await page.getByLabel("Details (optional)").fill("");await page.screenshot({path:"qa-artifacts/workshop-mobile.png",fullPage:true});
- await page.getByRole("link",{name:"← Home",exact:true}).click();await page.locator('a[href="#/equipment"]').click();await page.getByText("Loft",{exact:true}).click();assert.equal(await page.locator("details[open]").count(),1);
- await page.screenshot({path:"qa-artifacts/equipment-mobile.png",fullPage:true});
+ await page.getByRole("link",{name:"← Home",exact:true}).click();await page.locator('a[href="#/understand"]').click();await page.getByRole("heading",{name:"Understand",exact:true}).waitFor();
+ assert.deepEqual(await page.locator(".glossary summary").allTextContents(),["Loft","Lie","Length","Swingweight","Shaft & flex","Grip"]);
+ await page.getByText("Loft",{exact:true}).click();assert.equal(await page.locator("details[open]").count(),1);
+ assert.match(await page.locator("details[open]").innerText(),/effective loft at impact/);
+ await page.screenshot({path:"qa-artifacts/understand-mobile.png",fullPage:true});
+ await page.goto(base+"#/equipment");await page.getByRole("heading",{name:"Understand",exact:true}).waitFor();assert.equal(await page.locator(".glossary details").count(),6);
+ // An existing pre-release bag is loaded without migration or rewritten bytes.
+ const legacy=JSON.stringify({version:1,clubs:[{id:"old-club",type:"Wedge",name:"Legacy wedge",brand:"My brand/model",shaft:"Steel",flex:"",loft:"54°",lie:"2 upright",length:"",swingweight:"",grip:"",notes:"Legacy notes"}]});
+ await page.evaluate(data=>localStorage.setItem("tipstudio.bag.v1",data),legacy);
+ await page.goto(base+"#/home");await page.reload();await page.getByRole("link",{name:/My Bag 1 saved club/}).waitFor();
+ await page.locator('a[href="#/bag"]').click();await page.getByRole("heading",{name:"Legacy wedge"}).waitFor();assert.match(await page.locator(".club-card").innerText(),/2 upright/);assert.equal(await page.evaluate(()=>localStorage.getItem("tipstudio.bag.v1")),legacy);
+ await page.goto(base+"#/home");await page.getByRole("heading",{name:"Know your equipment."}).waitFor();
+ await page.addStyleTag({content:"html{font-size:200%!important}"});
+ await page.setViewportSize({width:320,height:568});
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,"200% text size, 320px homepage");
+ await page.setViewportSize({width:390,height:844});
  await page.goto(base+"#/bag/new");await page.getByLabel("Club name (required)").fill("Must not overwrite");await page.evaluate(()=>localStorage.setItem("tipstudio.bag.v1","{not valid"));await page.getByRole("button",{name:"Save club"}).click();await page.getByText("Unable to save.",{exact:false}).waitFor();assert.equal(await page.evaluate(()=>localStorage.getItem("tipstudio.bag.v1")),"{not valid");page.once("dialog",d=>d.accept());await page.reload();await page.goto(base+"#/bag");await page.reload();await page.getByRole("button",{name:"Download existing data"}).waitFor();assert.equal(await page.evaluate(()=>localStorage.getItem("tipstudio.bag.v1")),"{not valid");assert.equal(await page.getByRole("link",{name:"Add club",exact:true}).count(),0);
- await ctx.close();console.log("PASS bag create/edit/save/reload/delete/export, draft guard, escaped user data, foreign keys, enquiry draft, reference, corrupt storage protection");
+ await ctx.close();console.log("PASS bag create/edit/save/reload/delete/export, draft guard, escaped user data, foreign keys, enquiry draft, six glossary topics, legacy route, old bag unchanged, zoom, corrupt storage protection");
  const remote=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
  await remote.route("**/*",async route=>{const u=new URL(route.request().url());if(u.hostname!=="gavinolearygh.github.io"||!u.pathname.startsWith("/TIPStudio/"))return route.abort();const res=await remote.request.get(base+u.pathname.slice("/TIPStudio/".length)+u.search,{failOnStatusCode:false});await route.fulfill({response:res})});
  const rp=await remote.newPage();await rp.goto("https://gavinolearygh.github.io/TIPStudio/");await rp.getByRole("button",{name:"Explore TIP products"}).click();assert.equal(await rp.getByRole("link",{name:/TIPDaily/}).getAttribute("href"),"https://gavinolearygh.github.io/TIPOS_V3.0/daily-challenge/");assert.match(await rp.getByRole("link",{name:/TIPDaily/}).textContent(),/Playable Preview/);await remote.close();console.log("PASS exact Pages host uses TIPDaily preview only");

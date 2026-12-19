@@ -12,10 +12,22 @@ const mayLeave=()=>!dirty||window.confirm("Leave this page without saving your d
 const homeLink='<a class="back-link" href="#/home">← Home</a>';
 const bagLink='<a class="back-link" href="#/bag">← My Bag</a>';
 const pageTitle=(name,copy)=>'<div class="page-title"><h1>'+escape(name)+'</h1><p class="muted">'+escape(copy)+'</p></div>';
-function tile(href,title,copy){return '<a class="tile" href="'+href+'"><div><h2>'+escape(title)+'</h2><p>'+escape(copy)+'</p></div><span class="arrow" aria-hidden="true">›</span></a>'}
+// Decorative line icons; the visible link heading is its accessible name.
+const tileIcons={
+ understand:'<path d="M12 7v14M3 4h4a5 5 0 0 1 5 3 5 5 0 0 1 5-3h4v14h-4a5 5 0 0 0-5 3 5 5 0 0 0-5-3H3z"/>',
+ bag:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h4"/>',
+ workshop:'<path d="m14 7 3 3-9 9a2.1 2.1 0 0 1-3-3l9-9ZM11 4l2-2 7 7-2 2-3-3-1-1-3-3ZM17 3l3 3"/>'
+};
+function tile(href,title,copy,icon,primary=false){
+ return '<a class="tile destination'+(primary?' destination-primary':'')+'" href="'+href+'"><svg class="destination-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+tileIcons[icon]+'</svg><div><h2>'+escape(title)+'</h2><p>'+escape(copy)+'</p></div><span class="arrow" aria-hidden="true">›</span></a>';
+}
 function home(){
- return '<section class="hero"><div class="hero-copy"><h1>Make every club count.</h1><p>Understand your equipment. Build a bag that fits your game.</p></div><img src="./assets/workshop-precision.svg" alt="" width="1200" height="900"></section>'+
- '<div class="tile-list">'+tile("#/bag","My Bag",bag.error?"Review device storage":bag.clubs.length?bag.clubs.length+" saved club"+(bag.clubs.length===1?"":"s"):"Record your clubs and specifications")+tile("#/workshop","Club Workshop","Building, repairs and personalisation")+tile("#/equipment","Equipment","Understand your club specifications")+'</div>';
+ const bagCopy=bag.error?"Review device storage":bag.clubs.length?bag.clubs.length+" saved club"+(bag.clubs.length===1?"":"s"):"Know the clubs you play.";
+ return '<section class="home-intro"><h1>Know your equipment.</h1><p>Make better decisions about the clubs in your bag.</p></section>'+
+ '<nav class="tile-list home-destinations" aria-label="Studio destinations">'+
+ tile("#/understand","Understand","Explore equipment, specifications and fitting.","understand",true)+
+ tile("#/bag","My Bag",bagCopy,"bag")+
+ tile("#/workshop","The Workshop","Explore craftsmanship and custom work.","workshop")+'</nav>';
 }
 const SPEC_FIELDS=[["shaft","Shaft"],["flex","Flex"],["loft","Loft"],["lie","Lie"],["length","Length"],["swingweight","Swingweight"],["grip","Grip"]];
 function clubCard(club){
@@ -26,9 +38,8 @@ function clubCard(club){
 }
 function bagPage(){
  if(bag.error)return homeLink+pageTitle("My Bag","Your equipment, kept on this device.")+'<div class="card"><p role="alert" class="form-error">'+escape(bag.error)+'</p><button class="button-secondary" data-action="export-raw">Download existing data</button><p class="muted">Editing is disabled to protect your records.</p></div>';
- return homeLink+pageTitle("My Bag","Your equipment and specifications.")+
- '<section class="card summary"><div><strong>'+bag.clubs.length+'</strong><small>Saved club'+(bag.clubs.length===1?"":"s")+'</small></div><a class="button" href="#/bag/new">Add club</a></section>'+
- (bag.clubs.length?'<div class="club-list">'+bag.clubs.map(clubCard).join("")+'</div><button class="button-secondary" data-action="export">Export My Bag</button>':'<section class="card"><h2>Start with one club.</h2><p class="muted">Record a club you already play. Add the details you know and fill in the rest later.</p><a class="button-secondary" href="#/bag/new">Add your first club</a></section>')+
+ return homeLink+pageTitle("My Bag","Know the clubs you play.")+
+ (bag.clubs.length?'<section class="card summary"><div><strong>'+bag.clubs.length+'</strong><small>Saved club'+(bag.clubs.length===1?"":"s")+'</small></div><a class="button" href="#/bag/new">Add club</a></section><div class="club-list">'+bag.clubs.map(clubCard).join("")+'</div><button class="button-secondary" data-action="export">Export My Bag</button>':'<section class="card"><h2>Start with one club.</h2><p class="muted">Record a club you already play. Add the details you know and fill in the rest later.</p><a class="button" href="#/bag/new">Add club</a></section>')+
  '<p class="notice">Saved on this device only. No account or online sync. Export a copy to keep a backup.</p>';
 }
 function input(club,key,label,placeholder="",required=false){
@@ -53,7 +64,8 @@ const services=[
  ["Personalisation","Grips, ferrules, finish and individual preferences."]
 ];
 function workshop(){
- return homeLink+pageTitle("Club Workshop","Explore the work you can discuss with the Studio.")+
+ return homeLink+pageTitle("The Workshop","Explore the work you can discuss with the Studio.")+
+ '<figure class="workshop-art"><img src="./assets/workshop-precision.svg" alt="Illustration of a club head, shaft, measuring caliper and specification sheet." width="1200" height="900"><figcaption>Workshop illustration</figcaption></figure>'+
  '<div class="tile-list">'+services.map(([name,copy])=>'<article class="card service-card"><h2>'+escape(name)+'</h2><p class="muted">'+escape(copy)+'</p><button class="button-secondary" data-action="choose-service" data-service="'+escape(name)+'">Enquire about '+escape(name.toLowerCase())+'</button></article>').join("")+'</div>'+
  '<section class="card" id="enquiry"><h2>Prepare an enquiry</h2><p class="muted">Describe the work you want to discuss. No appointment or price is confirmed here.</p>'+
  '<div class="field"><label for="enquiry-service">Type of work</label><select id="enquiry-service">'+services.map(([n])=>'<option>'+escape(n)+'</option>').join("")+'<option>General enquiry</option></select></div>'+
@@ -68,8 +80,8 @@ const glossary=[
  ["Shaft & flex","Record the shaft model, material and labelled flex. Flex labels can differ between manufacturers."],
  ["Grip","Record the grip model and size. The grip is the part of the club you hold and can affect feel."]
 ];
-function equipment(){
- return homeLink+pageTitle("Equipment","Understand the specifications in your bag.")+'<section class="glossary" aria-label="Specification guide">'+glossary.map(([n,d])=>'<details><summary>'+escape(n)+'</summary><p>'+escape(d)+'</p></details>').join("")+'</section><section class="card"><h2>Know your starting point.</h2><p class="muted">These terms are a reference, not fitting recommendations. Record your measured specifications and discuss changes with a qualified club fitter.</p><a class="button" href="#/bag">Open My Bag</a><a class="button-secondary" href="#/workshop">Discuss your equipment</a></section>';
+function understand(){
+ return homeLink+pageTitle("Understand","Get to know the equipment you already play.")+'<section class="section-head"><h2>Club specifications</h2><p class="muted">Choose a term to learn what it means.</p></section><section class="glossary" aria-label="Specification guide">'+glossary.map(([n,d])=>'<details><summary>'+escape(n)+'</summary><p>'+escape(d)+'</p></details>').join("")+'</section><section class="card"><h2>Understanding fitting</h2><p class="muted">Start with your current clubs and the shots you play. A fitter can help you decide whether a specification is worth checking or changing.</p><p class="muted">These terms are a reference, not fitting recommendations. Record your measured specifications and discuss changes with a qualified club fitter.</p><a class="button" href="#/bag">Open My Bag</a><a class="button-secondary" href="#/workshop">Discuss your equipment</a></section>';
 }
 function updateEnquiry(){
  const sel=document.getElementById("enquiry-service"),notes=document.getElementById("enquiry-notes"),link=document.getElementById("enquiry-link");
@@ -91,7 +103,7 @@ function render(){
   const id=hash.slice("#/bag/edit/".length),club=bag.clubs.find(c=>c.id===id);
   main.innerHTML=club?clubForm(club):bagPage();
  }else if(hash==="#/workshop"){main.innerHTML=workshop();updateEnquiry()}
- else if(hash==="#/equipment")main.innerHTML=equipment();
+ else if(hash==="#/understand"||hash==="#/equipment")main.innerHTML=understand();
  else{history.replaceState(null,"","#/home");currentHash="#/home";main.innerHTML=home()}
  if(!initialRender){window.scrollTo(0,0);main.focus({preventScroll:true})}initialRender=false;
 }

@@ -1,0 +1,171 @@
+{
+  "contract": "tipstudio.bag",
+  "schemaVersion": "1.0.0",
+  "clubs": [
+    {
+      "id": "example-iron-7",
+      "category": "iron",
+      "name": "7 Iron",
+      "status": "active",
+      "manufacturer": null,
+      "model": null,
+      "source": {
+        "kind": "manual"
+      },
+      "specifications": {
+        "loft": {
+          "value": 32,
+          "unit": "deg",
+          "source": {
+            "kind": "fitter",
+            "method": "bench measurement"
+          },
+          "measuredOn": "2026-12-19"
+        },
+        "lie": {
+          "value": 62,
+          "unit": "deg",
+          "source": {
+            "kind": "fitter",
+            "method": "bench measurement"
+          },
+          "measuredOn": "2026-12-19"
+        },
+        "length": {
+          "value": 37,
+          "unit": "in",
+          "source": {
+            "kind": "fitter",
+            "method": "bench measurement"
+          }
+        },
+        "swingweight": {
+          "value": "D2",
+          "source": {
+            "kind": "fitter",
+            "method": "bench measurement"
+          }
+        }
+      },
+      "shaft": {
+        "material": "Steel",
+        "weight": {
+          "value": 105,
+          "unit": "g",
+          "source": {
+            "kind": "manufacturer"
+          }
+        },
+        "flex": {
+          "value": "R",
+          "source": {
+            "kind": "manual"
+          }
+        }
+      },
+      "grip": {
+        "size": "Standard",
+        "source": {
+          "kind": "manual"
+        }
+      },
+      "notes": "Synthetic fixture. Not golfer data."
+    },
+    {
+      "id": "example-retired-wood",
+      "category": "fairway_wood",
+      "name": "Old 3 wood",
+      "status": "retired",
+      "source": {
+        "kind": "manual"
+      },
+      "retiredAt": null
+    },
+    {
+      "id": "example-legacy-wedge",
+      "category": "wedge",
+      "name": "Wedge",
+      "status": "active",
+      "source": {
+        "kind": "unknown"
+      },
+      "legacyFields": {
+        "type": "Wedge",
+        "name": "Wedge",
+        "brand": "Combined brand/model",
+        "loft": "maybe 54",
+        "lie": "2 upright",
+        "length": "standard",
+        "notes": "Original ambiguous legacy record retained."
+      }
+    }
+  ],
+  "measurements": [
+    {
+      "id": "example-carry",
+      "clubId": "example-iron-7",
+      "type": "carry",
+      "value": 155,
+      "unit": "yd",
+      "source": {
+        "kind": "launch_monitor",
+        "provider": "Trackman",
+        "method": "illustrative launch monitor session",
+        "isEstimate": false
+      },
+      "statistic": "mean",
+      "sampleCount": 9,
+      "measuredOn": "2026-12-19",
+      "sessionId": "example-session",
+      "context": "Illustrative full swings"
+    },
+    {
+      "id": "example-total",
+      "clubId": "example-iron-7",
+      "type": "total",
+      "value": 166,
+      "unit": "yd",
+      "source": {
+        "kind": "launch_monitor",
+        "provider": "Trackman",
+        "method": "illustrative launch monitor session",
+        "isEstimate": false
+      },
+      "statistic": "mean",
+      "sampleCount": 9,
+      "measuredOn": "2026-12-19",
+      "sessionId": "example-session",
+      "context": "Illustrative full swings"
+    },
+    {
+      "id": "example-oncourse",
+      "clubId": "example-iron-7",
+      "type": "on_course",
+      "value": 161,
+      "unit": "yd",
+      "source": {
+        "kind": "shot_tracker",
+        "provider": "Example shot tracker",
+        "originalMetric": "Shot distance"
+      },
+      "statistic": "median",
+      "sampleCount": 12,
+      "measuredOn": null
+    },
+    {
+      "id": "example-source-defined",
+      "clubId": "example-iron-7",
+      "type": "source_defined",
+      "value": 159,
+      "unit": "yd",
+      "source": {
+        "kind": "import",
+        "provider": "Example provider",
+        "originalMetric": "Smart distance",
+        "isEstimate": true
+      },
+      "statistic": "provider_defined",
+      "qualityNotes": "Unknown algorithm; not raw carry."
+    }
+  ]
+}
