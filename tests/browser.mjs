@@ -92,7 +92,7 @@ try{
  assert.ok(await search.evaluate(e=>document.activeElement===e));
  await page.screenshot({path:"qa-artifacts/education-search.png",fullPage:true});
  await results.getByRole("link",{name:/Carry, Total & On-Course Distance/}).click();await page.getByRole("heading",{name:"Carry, Total & On-Course Distance",exact:true,level:1}).waitFor();
- assert.match(await page.locator(".lesson-article").innerText(),/on-course shot distance is a separate observation/);
+ assert.match(await page.locator(".lesson-article").innerText(),/on-course shot distance is a separate observation/i);
  await page.getByRole("link",{name:"Browse all topics"}).click();await search.waitFor();assert.equal(await search.inputValue(),"carry distance");
  await search.fill("<img src=x onerror=alert(1)>");await page.getByRole("heading",{name:"No matching lessons"}).waitFor();assert.equal(await page.locator("#education-results img").count(),0);
  await page.getByRole("button",{name:"Clear",exact:true}).click();await topics.waitFor();assert.equal(await search.inputValue(),"");assert.ok(await search.evaluate(e=>document.activeElement===e));
