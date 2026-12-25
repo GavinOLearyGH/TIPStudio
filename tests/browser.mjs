@@ -6,7 +6,7 @@ import {categories,lessons,lessonsIn} from "../education.mjs";
 const server=spawn("python3",["-m","http.server","8765","--bind","127.0.0.1"],{stdio:"ignore"});
 const base="http://127.0.0.1:8765/";
 let browser;
-const names=["TIPDaily","TIPWars","TIPDots","TIPStudio","TIPCoach","TIP7","TIP9"];
+const names=["TIPLinks","TIPDaily Springhaven","TIPWars","TIPDots","TIPPuzzle","TIPStudio","TIPCoach","TIP7","TIP9"];
 const sizes=[[320,568],[360,640],[375,667],[390,844],[430,932],[768,1024],[1363,936],[390,600],[667,375]];
 try{
  let ready=false;for(let i=0;i<60;i++){try{if((await fetch(base)).ok){ready=true;break}}catch{}await new Promise(r=>setTimeout(r,100))}assert.ok(ready,"Local server");
@@ -32,7 +32,7 @@ try{
   assert.equal(await nav.isVisible(),true);
   assert.deepEqual(await nav.locator(".tip-product-nav__link").evaluateAll(es=>es.map(e=>e.querySelector("span").childNodes[0].textContent)),names);
   assert.equal(await nav.locator('[aria-current="page"]').count(),1);assert.match(await nav.locator('[aria-current="page"]').textContent(),/TIPStudio/);
-  assert.deepEqual(await nav.locator("h3").allTextContents(),["TIP Games · Play the Game","TIP Studio · Build the Bag","TIP Training · Build the Player"]);
+  assert.deepEqual(await nav.locator("h3").allTextContents(),["TIPGolf · Play the Course","TIPGames · Play the Game","TIPStudio · Build the Bag","TIPTraining · Build the Player"]);
   assert.equal(await nav.getByRole("link",{name:/TIPDaily/}).getAttribute("href"),"https://www.theirishpar.com/DailyChallenge/");
   assert.equal(await nav.locator(".tip-product-nav__link").evaluateAll(es=>es.every(e=>e.getBoundingClientRect().height>=48)),true);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
@@ -42,7 +42,7 @@ try{
   await page.locator('a[href="#/bag/new"]').first().click();await page.getByRole("heading",{name:"Add club",exact:true}).waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   if(width===390&&height===844){await page.screenshot({path:"qa-artifacts/add-club-mobile.png",fullPage:true})}
-  assert.deepEqual(errors,[]);await ctx.close();console.log("PASS "+width+"×"+height+" V1.1 header, seven-entry menu, 48px targets, bag form, no horizontal overflow");
+  assert.deepEqual(errors,[]);await ctx.close();console.log("PASS "+width+"×"+height+" V1.1 header, nine-entry menu, 48px targets, bag form, no horizontal overflow");
  }
  const ctx=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true,serviceWorkers:"block"});
  const page=await ctx.newPage();await page.goto(base);

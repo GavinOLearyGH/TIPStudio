@@ -1,0 +1,9 @@
+{
+  "repository": "TIPStudio",
+  "products": [
+    "tipstudio"
+  ],
+  "activeImports": {
+    "studio-menu.mjs": "tipcore-0.4.0/registry/products.generated.mjs"
+  }
+}

@@ -1,4 +1,4 @@
-import {mountStudioHeader} from "./studio-menu.mjs?v=brand015";
+import {mountStudioHeader} from "./studio-menu.mjs?v=core040";
 import {BAG_KEY,CLUB_TYPES,FIELDS,readBag,persistBag,putClub,removeClub,newClubId,exportBag} from "./bag.mjs";
 import {categories,sources,findCategory,findLesson,lessonsIn,searchLessons} from "./education.mjs?v=0.2B";
 const main=document.getElementById("studio-main"),announcement=document.getElementById("announcement");
